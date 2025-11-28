@@ -1,0 +1,64 @@
+name: Build macOS Application
+
+# Este workflow se ejecuta cada vez que subes código (push) o pides una pull request a la rama principal.
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  # Permite ejecutar el workflow manualmente desde la interfaz de GitHub
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    # Indica que esta tarea debe correr en un entorno virtual de macOS
+    runs-on: macos-latest
+
+    steps:
+    # 1. Checkout del Código
+    # Descarga tu repositorio al entorno de macOS.
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    # 2. Configuración de Python
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.x' 
+        
+    # 3. Instalación de Dependencias
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install Pillow pyinstaller
+        
+    # 4. Compilación de la Aplicación con PyInstaller
+    # Utiliza el comando de compilación cruzada para Mac.
+    # NOTA: Los nombres de archivo (logo_1.png y contacto.png) deben coincidir con los de tu repositorio.
+    - name: Run PyInstaller
+      run: |
+        pyinstaller --onefile --windowed \
+        --name "BannerApp" \
+        --add-data "logo_1.png:." \
+        --add-data "contacto.png:." \
+        LogoProgrammer.py
+        
+    # 5. Empaquetado de la Aplicación para Descarga
+    # Comprime la carpeta "dist" que contiene la aplicación (.app) en un archivo zip.
+    - name: Archive production artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: macos-app-release
+        path: dist/BannerApp.app 
+        
+    # 6. Mover el archivo .app a la carpeta raíz para facilitar el archivado
+    - name: Move and Zip App
+      run: |
+        zip -r BannerApp.zip dist/BannerApp.app
+        
+    # 7. Subir el archivo ZIP como Artefacto (el resultado que descargarás)
+    - name: Upload zip artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: BannerApp-MacOS
+        path: BannerApp.zip
